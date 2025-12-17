@@ -1,0 +1,25 @@
+body {
+  margin: 0;
+  font-family: sans-serif;
+  background: #1a1a1a;
+  color: #fff;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 100vh;
+}
+
+#game-container {
+  text-align: center;
+  width: 320px;
+}
+
+button {
+  margin: 5px;
+  padding: 10px;
+  font-size: 14px;
+}
+
+h3 {
+  margin-top: 15px;
+}

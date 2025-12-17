@@ -1,0 +1,171 @@
+// ===== Инициализация игры =====
+let gold = parseInt(localStorage.getItem('gold')) || 0;
+let xp = parseInt(localStorage.getItem('xp')) || 0;
+let crystals = parseInt(localStorage.getItem('crystals')) || 0;
+let heroes = JSON.parse(localStorage.getItem('heroes')) || [];
+let enemyHP = 100;
+let baseDPS = 1;
+let upgradeCost = 100;
+
+// ===== Элементы UI =====
+const goldEl = document.getElementById('gold');
+const xpEl = document.getElementById('xp');
+const crystalsEl = document.getElementById('crystals');
+const enemyEl = document.getElementById('enemy-hp');
+const upgradeBtn = document.getElementById('upgrade-dps');
+const collectBtn = document.getElementById('collect');
+const summonBtn = document.getElementById('summon-hero');
+const heroListEl = document.getElementById('hero-list');
+const upgradeListEl = document.getElementById('upgrade-list');
+
+// ===== Функции UI =====
+function updateHeroUI() {
+  heroListEl.innerHTML = '';
+  upgradeListEl.innerHTML = '';
+
+  heroes.forEach((h, i) => {
+    const li = document.createElement('li');
+    li.textContent = `${h.name} (Lvl ${h.level}) - +${h.bonusType}: ${h.bonusValue}%`;
+    heroListEl.appendChild(li);
+
+    const btn = document.createElement('button');
+    btn.textContent = `Апгрейд ${h.name} (XP: 10)`;
+    btn.addEventListener('click', () => upgradeHero(i));
+    upgradeListEl.appendChild(btn);
+  });
+}
+
+function updateUI() {
+  goldEl.textContent = Math.floor(gold);
+  xpEl.textContent = Math.floor(xp);
+  crystalsEl.textContent = crystals;
+  enemyEl.textContent = Math.floor(enemyHP);
+  updateHeroUI();
+}
+
+// ===== Расчёт бонусов героев =====
+function calculateBonuses() {
+  let bonusDPS = 0, bonusGold = 0, bonusOffline = 0;
+  heroes.forEach(h => {
+    if(h.bonusType === 'DPS') bonusDPS += h.bonusValue/100;
+    if(h.bonusType === 'Gold') bonusGold += h.bonusValue/100;
+    if(h.bonusType === 'Offline') bonusOffline += h.bonusValue/100;
+  });
+  return { bonusDPS, bonusGold, bonusOffline };
+}
+
+// ===== Авто-бой =====
+setInterval(() => {
+  const { bonusDPS, bonusGold } = calculateBonuses();
+  let totalDPS = baseDPS * (1 + bonusDPS);
+  enemyHP -= totalDPS;
+
+  if(enemyHP <= 0){
+    gold += 10 * (1 + bonusGold);
+    xp += 5;
+    if(Math.random() < 0.1) crystals += 1;
+    enemyHP = 100;
+  }
+  updateUI();
+  saveProgress();
+}, 1000);
+
+// ===== Апгрейд DPS =====
+upgradeBtn.addEventListener('click', () => {
+  if(gold >= upgradeCost){
+    gold -= upgradeCost;
+    baseDPS = Math.floor(baseDPS * 1.1);
+    upgradeCost = Math.floor(upgradeCost * 1.15);
+    updateUI();
+  }
+});
+
+// ===== Собрать награды =====
+collectBtn.addEventListener('click', () => {
+  const { bonusDPS, bonusGold } = calculateBonuses();
+  gold += 10 * (1 + bonusGold);
+  xp += 5;
+  if(Math.random() < 0.1) crystals += 1;
+  updateUI();
+});
+
+// ===== Призыв героя =====
+summonBtn.addEventListener('click', () => {
+  if(crystals >= 5){
+    crystals -= 5;
+    const hero = generateHero();
+    heroes.push(hero);
+    updateUI();
+  }
+});
+
+// ===== Генерация героя =====
+function generateHero(){
+  const types = ['DPS','Gold','Offline'];
+  const name = 'Герой ' + (heroes.length + 1);
+  const bonusType = types[Math.floor(Math.random() * types.length)];
+  const bonusValue = Math.floor(Math.random() * 10) + 5; // 5-15%
+  const level = 1;
+  return {name, bonusType, bonusValue, level};
+}
+
+// ===== Апгрейд героя =====
+function upgradeHero(index){
+  const hero = heroes[index];
+  const costXP = 10;
+  if(xp >= costXP){
+    xp -= costXP;
+    hero.level += 1;
+    hero.bonusValue = Math.floor(hero.bonusValue * 1.1);
+    updateHeroUI();
+    updateUI();
+    saveProgress();
+  }
+}
+
+// ===== Сохранение прогресса =====
+function saveProgress(){
+  localStorage.setItem('gold', Math.floor(gold));
+  localStorage.setItem('xp', Math.floor(xp));
+  localStorage.setItem('crystals', crystals);
+  localStorage.setItem('heroes', JSON.stringify(heroes));
+  localStorage.setItem('lastTime', Date.now());
+}
+
+// ===== Офлайн-прогресс =====
+const lastTime = parseInt(localStorage.getItem('lastTime')) || Date.now();
+const now = Date.now();
+let offlineTime = Math.min((now - lastTime) / 1000, 8*3600);
+const { bonusOffline } = calculateBonuses();
+gold += Math.floor(baseDPS * offlineTime * (1 + bonusOffline));
+xp += Math.floor(5 * offlineTime / 2);
+updateUI();
+
+// ===== PWA: регистрация service worker =====
+if('serviceWorker' in navigator){
+  navigator.serviceWorker.register('service-worker.js');
+}
+
+// ===== Чит-код для разработчика =====
+function cheat(type, amount) {
+  switch(type){
+    case 'gold': gold += amount; break;
+    case 'xp': xp += amount; break;
+    case 'crystals': crystals += amount; break;
+    case 'hero': 
+      for(let i=0;i<amount;i++) heroes.push(generateHero());
+      break;
+    case 'dps': baseDPS += amount; break;
+  }
+  updateUI();
+  saveProgress();
+}
+
+// Чит через двойной тап
+document.body.addEventListener('dblclick', () => {
+  const cmd = prompt("Cheat code (format: type,amount): e.g. gold,1000");
+  if(cmd){
+    const [type, amount] = cmd.split(',');
+    cheat(type.trim(), parseInt(amount));
+  }
+});

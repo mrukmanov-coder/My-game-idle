@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Chill Idle Saga</title>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="manifest" href="manifest.json">
+</head>
+<body>
+  <div id="game-container">
+    <h1>Chill Idle Saga</h1>
+    <div class="currencies">
+      <div>Золото: <span id="gold">0</span></div>
+      <div>Опыт: <span id="xp">0</span></div>
+      <div>Кристаллы: <span id="crystals">0</span></div>
+    </div>
+    <div id="enemy">
+      <p>Враг HP: <span id="enemy-hp">100</span></p>
+    </div>
+    <button id="upgrade-dps">Улучшить DPS (100 золота)</button>
+    <button id="collect">Собрать награды</button>
+    <button id="summon-hero">Призвать героя (5 кристаллов)</button>
+
+    <div id="heroes">
+      <h3>Герои</h3>
+      <ul id="hero-list"></ul>
+    </div>
+
+    <div id="upgrade-heroes">
+      <h3>Апгрейд героя</h3>
+      <ul id="upgrade-list"></ul>
+    </div>
+  </div>
+
+  <script src="main.js"></script>
+</body>
+</html>
